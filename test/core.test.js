@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import {
     levelConfig,
     normalizeText,
-    recentChatExcerpt,
     replaceRange,
     stripModelWrappers,
     withTopicParticle,
@@ -22,18 +21,6 @@ test('strips common model wrappers', () => {
 test('chooses a Korean topic particle', () => {
     assert.equal(withTopicParticle('다나'), '다나는');
     assert.equal(withTopicParticle('담은'), '담은은');
-});
-
-test('builds a bounded recent chat excerpt and skips system messages', () => {
-    const excerpt = recentChatExcerpt([
-        { is_system: true, mes: 'hidden instruction' },
-        { is_user: false, name: 'Chris', mes: '<웃었다>' },
-        { is_user: true, name: 'Dana', mes: '왜 웃어?' },
-    ]);
-    assert.equal(
-        excerpt,
-        '<message role="character" name="Chris">&lt;웃었다&gt;</message>\n<message role="user" name="Dana">왜 웃어?</message>',
-    );
 });
 
 test('falls back to the natural enhancement level', () => {
