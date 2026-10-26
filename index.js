@@ -6,7 +6,6 @@ import {
     replaceRange,
     sanitizeName,
     stripModelWrappers,
-    withTopicParticle,
 } from './core.js';
 
 const SETTINGS_KEY = 'editor_banjjak';
@@ -72,7 +71,7 @@ function updateTriggerButton() {
     const button = triggerButton();
     if (!button) return;
     button.classList.toggle('editor-banjjak-processing', processing);
-    button.textContent = processing ? '◌' : '✨';
+    button.textContent = '✨';
     button.setAttribute('aria-busy', String(processing));
     button.title = processing
         ? '반짝씨가 꾸미는 중 · 누르면 취소'
@@ -98,9 +97,13 @@ function buildPrompt(draft, level) {
         'Preserve the draft’s core intent, facts, relationship boundaries, and emotional direction.',
         'Do not continue the scene beyond the moment the user intended.',
         'Do not translate. Write in the same language as the draft.',
+        'Preserve every proper name exactly as it is spelled in the rough draft.',
+        'Never translate, transliterate, romanize, localize, or replace a name from the draft with a profile name.',
+        'Example: if the draft says "다나", the output must say "다나", never "Dana".',
         '',
         'AUTHORSHIP BOUNDARY:',
-        `- The user persona is ${JSON.stringify(personaName)}. The roleplay character is ${JSON.stringify(characterName)}.`,
+        `- The profile’s user persona is ${JSON.stringify(personaName)} and the roleplay character is ${JSON.stringify(characterName)}. These are identity hints only, not mandatory output spellings.`,
+        '- When the draft uses a different-language or differently spelled form of either name, the draft’s exact spelling always wins.',
         `- You may add or enrich only ${personaName}’s dialogue, actions, body language, sensory impressions, and immediate inner reactions.`,
         `- Never invent, decide, or control new dialogue, actions, thoughts, feelings, or reactions for ${characterName} or any NPC.`,
         `- If the draft explicitly states something ${characterName} already did, you may preserve that stated fact but must not extend it with new behavior.`,
@@ -108,7 +111,7 @@ function buildPrompt(draft, level) {
         '',
         'STYLE:',
         '- Write all narration and actions in natural third-person past tense.',
-        `- Convert first-person notes outside dialogue into third-person narration using ${personaName}, while avoiding unnatural name repetition.`,
+        `- Convert first-person notes outside dialogue into third-person narration. Reuse the user-side subject name exactly as written in the draft; only if the draft contains no such name at all may you use ${JSON.stringify(personaName)}.`,
         '- Keep dialogue in the speaker’s original voice, including casual speech, profanity, hesitation, and level of politeness.',
         '- Detect spoken dialogue and wrap only dialogue in straight ASCII double quotes (\").',
         '- Keep narration outside quotation marks.',
@@ -134,7 +137,7 @@ function buildPrompt(draft, level) {
         escapeXml(draft),
         '</rough_user_draft>',
         '',
-        `거친 사용자 초안만 다시 작성하라. 서술의 주체는 ${withTopicParticle(personaName)} 맞춰라.`,
+        '거친 사용자 초안만 다시 작성하라. 초안에 적힌 인물 이름의 표기와 언어를 한 글자도 멋대로 바꾸지 마라.',
     ].join('\n');
 
     return { systemPrompt, prompt };
