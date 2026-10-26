@@ -67,11 +67,21 @@ function triggerButton() {
     return document.getElementById('editor_banjjak_trigger');
 }
 
+function ensureTriggerMarkup(button) {
+    if (button.querySelector('.editor-banjjak-main-icon')) return;
+    button.replaceChildren();
+    button.insertAdjacentHTML('beforeend', `
+        <span class="editor-banjjak-main-icon" aria-hidden="true">✨</span>
+        <span class="editor-banjjak-dust editor-banjjak-dust-one" aria-hidden="true">✦</span>
+        <span class="editor-banjjak-dust editor-banjjak-dust-two" aria-hidden="true">✧</span>
+        <span class="editor-banjjak-dust editor-banjjak-dust-three" aria-hidden="true">⋆</span>`);
+}
+
 function updateTriggerButton() {
     const button = triggerButton();
     if (!button) return;
+    ensureTriggerMarkup(button);
     button.classList.toggle('editor-banjjak-processing', processing);
-    button.textContent = '✨';
     button.setAttribute('aria-busy', String(processing));
     button.title = processing
         ? '반짝씨가 꾸미는 중 · 누르면 취소'
