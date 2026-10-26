@@ -25,7 +25,6 @@ let observer = null;
 let processing = false;
 let requestId = 0;
 let abortController = null;
-let lastRewriteSession = null;
 let longPressTimer = null;
 let longPressTriggered = false;
 
@@ -224,14 +223,6 @@ function applyRewrite(targetInfo, rewritten) {
     target.selectionStart = target.selectionEnd = result.cursor;
     target.dispatchEvent(new Event('input', { bubbles: true }));
     target.focus();
-
-    lastRewriteSession = {
-        element: target,
-        originalDraft: targetInfo.originalDraft,
-        appliedValue: result.value,
-        replacementStart: targetInfo.start,
-        replacementEnd: result.cursor,
-    };
 }
 
 async function rewriteDraft(draft, targetInfo) {
@@ -266,14 +257,9 @@ async function startRewrite() {
     const selectionStart = target.selectionStart ?? 0;
     const selectionEnd = target.selectionEnd ?? selectionStart;
     const hasSelection = selectionEnd > selectionStart;
-    const canRerun = !hasSelection
-        && lastRewriteSession?.element === target
-        && lastRewriteSession.appliedValue === target.value;
-    const source = canRerun
-        ? lastRewriteSession.originalDraft
-        : hasSelection
-            ? target.value.slice(selectionStart, selectionEnd)
-            : target.value;
+    const source = hasSelection
+        ? target.value.slice(selectionStart, selectionEnd)
+        : target.value;
     const draft = normalizeText(source);
 
     if (!draft) {
@@ -284,9 +270,8 @@ async function startRewrite() {
 
     const targetInfo = {
         element: target,
-        start: canRerun ? lastRewriteSession.replacementStart : hasSelection ? selectionStart : 0,
-        end: canRerun ? lastRewriteSession.replacementEnd : hasSelection ? selectionEnd : target.value.length,
-        originalDraft: canRerun ? lastRewriteSession.originalDraft : draft,
+        start: hasSelection ? selectionStart : 0,
+        end: hasSelection ? selectionEnd : target.value.length,
     };
     await rewriteDraft(draft, targetInfo);
 }
@@ -563,7 +548,6 @@ function cleanupRuntime() {
     document.getElementById('editor_banjjak_trigger')?.remove();
     document.getElementById('editor_banjjak_settings')?.remove();
     closeLevelPopover();
-    lastRewriteSession = null;
     initialized = false;
 }
 
