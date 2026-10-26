@@ -28,6 +28,11 @@ export function normalizeText(value) {
 export function stripModelWrappers(value) {
     let text = normalizeText(value);
     text = text.replace(/^```(?:text|markdown|md)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    text = text
+        .replace(/<archive[-_ ]?now\b[^>]*>[\s\S]*?<\/archive[-_ ]?now\s*>/gi, '')
+        .replace(/<archive[-_ ]?now\b[^>]*>[\s\S]*$/gi, '')
+        .replace(/<\/?archive[-_ ]?now\b[^>]*>/gi, '')
+        .trim();
 
     for (const prefix of [
         /^편집(?:된)?\s*(?:문장|결과|텍스트|본)\s*[:：]\s*/i,
