@@ -64,43 +64,6 @@ export function withTopicParticle(name) {
     return `${name}${hasFinalConsonant ? '은' : '는'}`;
 }
 
-export function recentChatExcerpt(chat, { maxMessages = 8, maxCharacters = 6500 } = {}) {
-    if (!Array.isArray(chat) || !chat.length) return '';
-
-    const selected = [];
-    let usedCharacters = 0;
-
-    for (let index = chat.length - 1; index >= 0 && selected.length < maxMessages; index -= 1) {
-        const message = chat[index];
-        if (!message || message.is_system) continue;
-
-        const content = normalizeText(message.mes ?? message.message ?? '');
-        if (!content) continue;
-
-        const remaining = maxCharacters - usedCharacters;
-        if (remaining <= 0) break;
-        const clipped = content.length > remaining
-            ? `${content.slice(0, Math.max(0, remaining - 1))}…`
-            : content;
-        if (!clipped) break;
-
-        selected.push({
-            role: message.is_user ? 'user' : 'character',
-            name: normalizeText(message.name ?? ''),
-            content: clipped,
-        });
-        usedCharacters += clipped.length;
-    }
-
-    return selected
-        .reverse()
-        .map(message => {
-            const nameAttribute = message.name ? ` name="${escapeXml(message.name)}"` : '';
-            return `<message role="${message.role}"${nameAttribute}>${escapeXml(message.content)}</message>`;
-        })
-        .join('\n');
-}
-
 export function levelConfig(level) {
     return ENHANCEMENT_LEVELS[level] ?? ENHANCEMENT_LEVELS.natural;
 }
