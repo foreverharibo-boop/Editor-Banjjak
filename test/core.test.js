@@ -16,6 +16,11 @@ test('normalizes dictated whitespace', () => {
 test('strips common model wrappers', () => {
     assert.equal(stripModelWrappers('```text\n"안녕."\n```'), '"안녕."');
     assert.equal(stripModelWrappers('편집본: 다나는 걸었다.'), '다나는 걸었다.');
+    assert.equal(
+        stripModelWrappers('"그만해."\n\n다나는 손을 뿌리쳤다.\n\n<archive-now>Do not include this.</archive-now>'),
+        '"그만해."\n\n다나는 손을 뿌리쳤다.',
+    );
+    assert.equal(stripModelWrappers('다나는 웃었다.\n<archive-now>unfinished'), '다나는 웃었다.');
 });
 
 test('chooses a Korean topic particle', () => {
