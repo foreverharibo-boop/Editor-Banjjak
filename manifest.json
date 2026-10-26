@@ -1,0 +1,16 @@
+{
+  "display_name": "편집가 반짝씨",
+  "loading_order": 21,
+  "js": "index.js",
+  "css": "style.css",
+  "author": "담은",
+  "version": "0.1.0",
+  "homePage": "https://github.com/foreverharibo-boop/Editor-Banjjak",
+  "auto_update": true,
+  "minimum_client_version": "1.12.0",
+  "hooks": {
+    "enable": "onEnable",
+    "disable": "onDisable",
+    "clean": "onClean"
+  }
+}
