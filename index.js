@@ -239,25 +239,28 @@ function applyRewrite(targetInfo, rewritten) {
     target.focus();
 }
 
-async function rewriteDraft(draft, targetInfo, slashSignal) {
+async function rewriteDraft(draft, targetInfo) {
     const job = beginRequest();
 
     try {
         const rewritten = await requestRewrite(draft, settings.enhancementLevel, job.signal);
         if (!isRequestActive(job.id, job.signal)) return;
         if (!finishRequest(job.id)) return;
-        if (slashSignal?.aborted) return;
+        if (inputElement() !== targetInfo.element || getContext()?.chatId !== targetInfo.chatId) return;
+        if (targetInfo.element.value !== targetInfo.originalValue) {
+            notify('info', '꾸미는 동안 입력이 바뀌었어. 새 초안을 꾸미려면 반짝씨를 다시 눌러줘!');
+            return;
+        }
         applyRewrite(targetInfo, rewritten);
     } catch (error) {
         if (!isRequestActive(job.id, job.signal)) return;
         finishRequest(job.id);
-        if (slashSignal?.aborted) return;
         console.warn(`${LOG_PREFIX} rewrite failed`, error);
         notify('error', '반짝씨가 편집에 실패했어. 원문은 그대로 뒀으니 연결 프로필을 확인해줘!');
     }
 }
 
-async function startRewrite(slashSignal) {
+async function startRewrite() {
     closeLevelPopover();
     if (processing) {
         cancelRequest();
@@ -286,10 +289,12 @@ async function startRewrite(slashSignal) {
 
     const targetInfo = {
         element: target,
+        chatId: getContext()?.chatId,
+        originalValue: target.value,
         start: hasSelection ? selectionStart : 0,
         end: hasSelection ? selectionEnd : target.value.length,
     };
-    await rewriteDraft(draft, targetInfo, slashSignal);
+    await rewriteDraft(draft, targetInfo);
 }
 
 function chooseLevel(level) {
@@ -547,8 +552,9 @@ function registerBanjjakCommand() {
     const context = getContext();
     const name = 'banjjak';
     const helpString = '빠른 답장에서 편집가 반짝씨를 실행해 입력창의 초안이나 선택한 부분을 다듬습니다.';
-    const callback = async args => {
-        if (initialized) await startRewrite(args?._abortController?.signal);
+    const callback = () => {
+        // Let STscript finish immediately so its pause/stop buttons close while editing continues.
+        if (initialized) void startRewrite();
         else notify('info', '확장 메뉴에서 편집가 반짝씨를 켜줘!');
         return '';
     };
