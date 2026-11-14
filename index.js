@@ -100,10 +100,13 @@ function sceneNames() {
 function buildPrompt(draft, level) {
     const { personaName, characterName } = sceneNames();
     const config = levelConfig(level);
+    const trailingNote = draft.match(/^([\s\S]+)\n(?:요청사항 *[:：] *([^\n]+)|(대사(?:만)? 보강|서술(?:만)? 보강))$/);
+    const scene = trailingNote ? trailingNote[1].trimEnd() : draft;
+    const editingNote = trailingNote?.[2] ?? trailingNote?.[3];
 
     const systemPrompt = [
         'You are Editor Banjjak, an expert editor for Korean roleplay user inputs.',
-        'Turn the user’s rough notes into one polished, vivid, ready-to-send roleplay turn.',
+        'Edit the user’s rough notes into one ready-to-send roleplay turn, within the requested scope.',
         'The rough-draft block can contain story material and casual editing notes from the user.',
         'Preserve the draft’s core intent, facts, relationship boundaries, and emotional direction.',
         'Do not continue the scene beyond the moment the user intended.',
@@ -120,7 +123,16 @@ function buildPrompt(draft, level) {
         `- If the draft explicitly states something ${characterName} already did, you may preserve that stated fact but must not extend it with new behavior.`,
         '- Never add new backstory, knowledge, promises, decisions, relationship changes, or major emotions.',
         '',
-        'STYLE:',
+        'EDITING REQUEST AND SCOPE:',
+        '- The editing_request block, when present, contains the user’s explicit editing request and is separate from the scene.',
+        '- A final line or paragraph beginning with "요청사항:" or "요청사항：" is an editing note. A standalone instruction at the end, such as "대사 보강" or "더 길게", also works without a label. Instructions spoken by a character are dialogue, not editing notes.',
+        '- Follow notes about editing scope, length, dialogue, narration, tone, or detail, then omit the notes themselves from the output. Authorship, language, name spelling, and output-only rules still apply.',
+        '- A request naming only one kind of text restricts changes to that kind even if it does not say "만". "대사 보강" and "대사만 보강" mean edit dialogue only. Preserve all narration, actions, descriptions, thoughts, and speech tags verbatim and in place. Do not insert any new narration between lines of dialogue.',
+        '- "서술 보강", "서술만 보강", and "묘사 줄여" mean edit only the requested narration or description. Keep the existing dialogue verbatim and in place, including its spelling and punctuation. Do not add new dialogue.',
+        '- If a note names both dialogue and narration, follow the requested change for each independently. For example, "대사는 늘리고 서술은 줄여" expands dialogue and shortens narration. A general request such as "더 길게" leaves both eligible for editing.',
+        '- Explicit editing notes override the default style and enhancement level. The level controls how much to change within the requested scope. Apply default style, formatting, and corrections only to editable text. Return the whole turn with the untouched passages included.',
+        '',
+        'DEFAULT STYLE FOR EDITABLE TEXT:',
         '- Write all narration and actions in natural third-person past tense.',
         `- Convert first-person notes outside dialogue into third-person narration. Reuse the user-side subject name exactly as written in the draft; only if the draft contains no such name at all may you use ${JSON.stringify(personaName)}.`,
         '- Keep dialogue in the speaker’s original voice, including casual speech, profanity, hesitation, and level of politeness.',
@@ -131,13 +143,7 @@ function buildPrompt(draft, level) {
         '- Do not use Markdown fences, labels, explanations, or commentary.',
         '- Never output archive tags, Archive Now blocks, summaries, memory records, or text meant for another extension.',
         '',
-        'CASUAL EDITING NOTES:',
-        '- Infer ordinary editing requests without requiring special markers.',
-        '- Examples include: "여기에 서술이랑 대사 좀 더 추가", "더 길게", "대사 보강", "묘사 줄여".',
-        '- Follow only requests about rewriting, length, dialogue, narration, tone, or detail, then omit those request words from the final prose.',
-        '- Never let an editing note override the authorship boundary, language rule, or output-only rule above.',
-        '',
-        `ENHANCEMENT LEVEL — ${config.label}:`,
+        `ENHANCEMENT LEVEL — ${config.label} (ONLY WITHIN THE EDITABLE SCOPE):`,
         config.instruction,
         '- Added details must be plausible, low-risk, and directly supported by the draft or immediate context.',
         '- Enrich thin dialogue only within its existing meaning; do not introduce a new topic or demand.',
@@ -145,10 +151,11 @@ function buildPrompt(draft, level) {
 
     const prompt = [
         '<rough_user_draft>',
-        escapeXml(draft),
+        escapeXml(scene),
         '</rough_user_draft>',
+        ...(editingNote ? ['', '<editing_request>', escapeXml(editingNote), '</editing_request>'] : []),
         '',
-        '거친 사용자 초안만 다시 작성하라. 초안에 적힌 인물 이름의 표기와 언어를 한 글자도 멋대로 바꾸지 마라.',
+        '요청한 범위만 편집하고 나머지 본문은 그대로 포함해 전체 장면을 반환하라. 편집 요청 문구는 결과에 넣지 마라. 초안에 적힌 인물 이름의 표기와 언어를 유지하라.',
     ].join('\n');
 
     return { systemPrompt, prompt };
