@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = Object.freeze({
 
 let settings = { ...DEFAULT_SETTINGS };
 let initialized = false;
+let slashCommandRegistered = false;
 let observer = null;
 let processing = false;
 let requestId = 0;
@@ -238,23 +239,25 @@ function applyRewrite(targetInfo, rewritten) {
     target.focus();
 }
 
-async function rewriteDraft(draft, targetInfo) {
+async function rewriteDraft(draft, targetInfo, slashSignal) {
     const job = beginRequest();
 
     try {
         const rewritten = await requestRewrite(draft, settings.enhancementLevel, job.signal);
         if (!isRequestActive(job.id, job.signal)) return;
         if (!finishRequest(job.id)) return;
+        if (slashSignal?.aborted) return;
         applyRewrite(targetInfo, rewritten);
     } catch (error) {
         if (!isRequestActive(job.id, job.signal)) return;
-        console.warn(`${LOG_PREFIX} rewrite failed`, error);
         finishRequest(job.id);
+        if (slashSignal?.aborted) return;
+        console.warn(`${LOG_PREFIX} rewrite failed`, error);
         notify('error', '반짝씨가 편집에 실패했어. 원문은 그대로 뒀으니 연결 프로필을 확인해줘!');
     }
 }
 
-async function startRewrite() {
+async function startRewrite(slashSignal) {
     closeLevelPopover();
     if (processing) {
         cancelRequest();
@@ -286,7 +289,7 @@ async function startRewrite() {
         start: hasSelection ? selectionStart : 0,
         end: hasSelection ? selectionEnd : target.value.length,
     };
-    await rewriteDraft(draft, targetInfo);
+    await rewriteDraft(draft, targetInfo, slashSignal);
 }
 
 function chooseLevel(level) {
@@ -539,10 +542,32 @@ function handleDocumentPointerDown(event) {
     closeLevelPopover();
 }
 
+function registerBanjjakCommand() {
+    if (slashCommandRegistered) return;
+    const context = getContext();
+    const name = 'banjjak';
+    const helpString = '빠른 답장에서 편집가 반짝씨를 실행해 입력창의 초안이나 선택한 부분을 다듬습니다.';
+    const callback = async args => {
+        if (initialized) await startRewrite(args?._abortController?.signal);
+        else notify('info', '확장 메뉴에서 편집가 반짝씨를 켜줘!');
+        return '';
+    };
+
+    if (context?.SlashCommandParser?.addCommandObject && context.SlashCommand?.fromProps) {
+        context.SlashCommandParser.addCommandObject(context.SlashCommand.fromProps({ name, callback, helpString }));
+    } else if (typeof context?.registerSlashCommand === 'function') {
+        context.registerSlashCommand(name, callback, [], helpString);
+    } else {
+        return;
+    }
+    slashCommandRegistered = true;
+}
+
 function initialize() {
     if (initialized) return;
     initialized = true;
     loadSettings();
+    registerBanjjakCommand();
     ensureTriggerButton();
     ensureSettingsUi();
     installObserver();
