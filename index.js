@@ -11,6 +11,10 @@ import {
 const SETTINGS_KEY = 'editor_banjjak';
 const LOG_PREFIX = '[Editor Banjjak]';
 const LONG_PRESS_MS = 550;
+const EDITING_SCOPES = new Map([
+    ['대사', 'Edit dialogue only. Preserve every existing narration, action, description, thought, and speech tag verbatim and in place. Do not add new narration.'],
+    ['서술', 'Edit narration only. Preserve every existing line of dialogue verbatim and in place. Do not add new dialogue.'],
+]);
 
 const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
@@ -97,7 +101,7 @@ function sceneNames() {
     };
 }
 
-function buildPrompt(draft, level) {
+function buildPrompt(draft, level, scopeInstruction) {
     const { personaName, characterName } = sceneNames();
     const config = levelConfig(level);
     const trailingNote = draft.match(/^([\s\S]+)\n(?:요청사항 *[:：] *([^\n]+)|(대사(?:만)? 보강|서술(?:만)? 보강))$/);
@@ -124,6 +128,7 @@ function buildPrompt(draft, level) {
         '- Never add new backstory, knowledge, promises, decisions, relationship changes, or major emotions.',
         '',
         'EDITING REQUEST AND SCOPE:',
+        '- When the editing_scope block is present, it sets the permitted scope. Apply any editing notes and style or enhancement rules within that scope only.',
         '- The editing_request block, when present, contains the user’s explicit editing request and is separate from the scene.',
         '- A final line or paragraph beginning with "요청사항:" or "요청사항：" is an editing note. A standalone instruction at the end, such as "대사 보강" or "더 길게", also works without a label. Instructions spoken by a character are dialogue, not editing notes.',
         '- Follow notes about editing scope, length, dialogue, narration, tone, or detail, then omit the notes themselves from the output. Authorship, language, name spelling, and output-only rules still apply.',
@@ -153,6 +158,7 @@ function buildPrompt(draft, level) {
         '<rough_user_draft>',
         escapeXml(scene),
         '</rough_user_draft>',
+        ...(scopeInstruction ? ['', '<editing_scope>', escapeXml(scopeInstruction), '</editing_scope>'] : []),
         ...(editingNote ? ['', '<editing_request>', escapeXml(editingNote), '</editing_request>'] : []),
         '',
         '요청한 범위만 편집하고 나머지 본문은 그대로 포함해 전체 장면을 반환하라. 편집 요청 문구는 결과에 넣지 마라. 초안에 적힌 인물 이름의 표기와 언어를 유지하라.',
@@ -199,9 +205,9 @@ function textFromResult(result) {
     return rewritten;
 }
 
-async function requestRewrite(draft, level, signal) {
+async function requestRewrite(draft, level, signal, scopeInstruction) {
     const context = getContext();
-    const request = buildPrompt(draft, level);
+    const request = buildPrompt(draft, level, scopeInstruction);
     const config = levelConfig(level);
 
     if (settings.connectionProfileId) {
@@ -246,11 +252,11 @@ function applyRewrite(targetInfo, rewritten) {
     target.focus();
 }
 
-async function rewriteDraft(draft, targetInfo) {
+async function rewriteDraft(draft, targetInfo, scopeInstruction) {
     const job = beginRequest();
 
     try {
-        const rewritten = await requestRewrite(draft, settings.enhancementLevel, job.signal);
+        const rewritten = await requestRewrite(draft, settings.enhancementLevel, job.signal, scopeInstruction);
         if (!isRequestActive(job.id, job.signal)) return;
         if (!finishRequest(job.id)) return;
         if (inputElement() !== targetInfo.element || getContext()?.chatId !== targetInfo.chatId) return;
@@ -267,7 +273,7 @@ async function rewriteDraft(draft, targetInfo) {
     }
 }
 
-async function startRewrite() {
+async function startRewrite(scopeInstruction) {
     closeLevelPopover();
     if (processing) {
         cancelRequest();
@@ -301,7 +307,7 @@ async function startRewrite() {
         start: hasSelection ? selectionStart : 0,
         end: hasSelection ? selectionEnd : target.value.length,
     };
-    await rewriteDraft(draft, targetInfo);
+    await rewriteDraft(draft, targetInfo, scopeInstruction);
 }
 
 function chooseLevel(level) {
@@ -558,16 +564,32 @@ function registerBanjjakCommand() {
     if (slashCommandRegistered) return;
     const context = getContext();
     const name = 'banjjak';
-    const helpString = '빠른 답장에서 편집가 반짝씨를 실행해 입력창의 초안이나 선택한 부분을 다듬습니다.';
-    const callback = () => {
+    const helpString = '입력창의 초안이나 선택한 부분을 다듬습니다. /banjjak 대사는 대사만, /banjjak 서술은 서술만 편집합니다.';
+    const callback = (_args, value) => {
+        const scope = String(value ?? '').trim();
+        const scopeInstruction = EDITING_SCOPES.get(scope);
+        if (scope && !scopeInstruction) {
+            notify('info', '/banjjak, /banjjak 대사, /banjjak 서술 중 하나를 써줘!');
+            return '';
+        }
         // Let STscript finish immediately so its pause/stop buttons close while editing continues.
-        if (initialized) void startRewrite();
+        if (initialized) void startRewrite(scopeInstruction);
         else notify('info', '확장 메뉴에서 편집가 반짝씨를 켜줘!');
         return '';
     };
 
     if (context?.SlashCommandParser?.addCommandObject && context.SlashCommand?.fromProps) {
-        context.SlashCommandParser.addCommandObject(context.SlashCommand.fromProps({ name, callback, helpString }));
+        const scopeArgument = context.SlashCommandArgument?.fromProps({
+            description: '편집 범위',
+            typeList: [context.ARGUMENT_TYPE?.STRING ?? 'string'],
+            enumList: [...EDITING_SCOPES.keys()],
+        });
+        context.SlashCommandParser.addCommandObject(context.SlashCommand.fromProps({
+            name,
+            callback,
+            helpString,
+            unnamedArgumentList: scopeArgument ? [scopeArgument] : [],
+        }));
     } else if (typeof context?.registerSlashCommand === 'function') {
         context.registerSlashCommand(name, callback, [], helpString);
     } else {
