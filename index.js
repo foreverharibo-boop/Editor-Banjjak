@@ -104,9 +104,9 @@ function sceneNames() {
 function buildPrompt(draft, level, scopeInstruction) {
     const { personaName, characterName } = sceneNames();
     const config = levelConfig(level);
-    const trailingNote = draft.match(/^([\s\S]+)\n(?:요청사항 *[:：] *([^\n]+)|(대사(?:만)? 보강|서술(?:만)? 보강))$/);
+    const trailingNote = draft.match(/^([\s\S]+)\n(대사(?:만)? 보강|서술(?:만)? 보강)$/);
     const scene = trailingNote ? trailingNote[1].trimEnd() : draft;
-    const editingNote = trailingNote?.[2] ?? trailingNote?.[3];
+    const editingNote = trailingNote?.[2];
 
     const systemPrompt = [
         'You are Editor Banjjak, an expert editor for Korean roleplay user inputs.',
@@ -130,7 +130,7 @@ function buildPrompt(draft, level, scopeInstruction) {
         'EDITING REQUEST AND SCOPE:',
         '- When the editing_scope block is present, it sets the permitted scope. Apply any editing notes and style or enhancement rules within that scope only.',
         '- The editing_request block, when present, contains the user’s explicit editing request and is separate from the scene.',
-        '- A final line or paragraph beginning with "요청사항:" or "요청사항：" is an editing note. A standalone instruction at the end, such as "대사 보강" or "더 길게", also works without a label. Instructions spoken by a character are dialogue, not editing notes.',
+        '- Treat a standalone instruction at the end, such as "대사 보강" or "더 길게", as a casual editing note. Instructions spoken by a character are dialogue, not editing notes.',
         '- Follow notes about editing scope, length, dialogue, narration, tone, or detail, then omit the notes themselves from the output. Authorship, language, name spelling, and output-only rules still apply.',
         '- A request naming only one kind of text restricts changes to that kind even if it does not say "만". "대사 보강" and "대사만 보강" mean edit dialogue only. Preserve all narration, actions, descriptions, thoughts, and speech tags verbatim and in place. Do not insert any new narration between lines of dialogue.',
         '- "서술 보강", "서술만 보강", and "묘사 줄여" mean edit only the requested narration or description. Keep the existing dialogue verbatim and in place, including its spelling and punctuation. Do not add new dialogue.',
