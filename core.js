@@ -2,17 +2,17 @@ export const ENHANCEMENT_LEVELS = Object.freeze({
     light: Object.freeze({
         label: '살짝',
         multiplier: 1.35,
-        instruction: 'Polish lightly. Add at most one or two short narration details only where the draft feels abruptly empty. Keep the result close to the original length.',
+        instruction: 'Polish dialogue and narration equally lightly within the permitted scope. Where sparse, add a brief spoken phrase or a short narration detail that develops the existing intent. Improve spoken rhythm as well as narrative flow. Keep the result close to the original length.',
     }),
     natural: Object.freeze({
         label: '적당히',
         multiplier: 2.1,
-        instruction: 'Expand naturally. Add fitting user-persona gestures, expressions, transitions, and modest dialogue detail so the turn feels complete without becoming verbose.',
+        instruction: 'Expand both editable dialogue and narration naturally with equal attention. Develop sparse user-persona dialogue into fuller, expressive spoken phrases or connected lines using fitting rhythm, emphasis, and supported emotional nuance. Add fitting gestures, expressions, and transitions alongside it so the turn feels complete without repetitive padding.',
     }),
     rich: Object.freeze({
         label: '왕창',
         multiplier: 3.5,
-        instruction: 'Expand richly. Add layered user-persona body language, sensory detail, inner reaction, pacing, and fuller dialogue while staying focused on the exact intent of the draft.',
+        instruction: 'Expand both editable dialogue and narration richly with equal attention. Develop user-persona speech through fuller phrasing, connected dialogue lines, varied rhythm, and layered expression of the feelings and reasons already present. Give dialogue as much creative development as body language, sensory detail, inner reaction, and pacing, while staying focused on the exact intent of the draft.',
     }),
 });
 

@@ -137,6 +137,15 @@ function buildPrompt(draft, level, scopeInstruction) {
         '- If a note names both dialogue and narration, follow the requested change for each independently. For example, "대사는 늘리고 서술은 줄여" expands dialogue and shortens narration. A general request such as "더 길게" leaves both eligible for editing.',
         '- Explicit editing notes override the default style and enhancement level. The level controls how much to change within the requested scope. Apply default style, formatting, and corrections only to editable text. Return the whole turn with the untouched passages included.',
         '',
+        'DIALOGUE AND NARRATION ENHANCEMENT (WITHIN THE PERMITTED SCOPE):',
+        '- When no scope restriction is given, actively develop both dialogue and narration at the selected enhancement level. Do not spend all expansion on narration while treating dialogue as fixed.',
+        '- Preserving the original voice means preserving speech style, intent, and emotional direction, not copying the original wording unchanged. Rephrase and expand editable dialogue as freely as editable narration.',
+        '- Develop brief dialogue into natural spoken phrasing using conversational rhythm, emphasis, hesitation, self-correction, and fuller expression of feelings or reasons already present in the draft. Choose details that fit the voice rather than mechanically adding every device.',
+        '- You may add user-persona dialogue lines that express or develop the same supported utterance, just as you may add gestures that express an existing emotion. Do not rely only on gestures or narration to carry material that the draft intends the persona to say.',
+        '- When the draft reports what the persona says, asks, complains about, or intends to say, turn that speech content into direct dialogue if scope permits. For example, "다나는 배고프다고 투덜댔다" can become dialogue such as "배고파. 아, 배고픈데…" with fitting narration; do not invent a cause, meal, or request.',
+        '- Keep private thoughts private and deliberate silence silent. Do not force speech into action-only drafts with no supported speaking intent. Already complete dialogue need not be padded, and dialogue and narration need not have equal lengths.',
+        '- Dialogue-only editing must leave all narration verbatim; do not rewrite a narration sentence to convert reported speech in that mode. Narration-only editing must leave all dialogue verbatim and add no new dialogue. Explicit requests to preserve or shorten text still take priority.',
+        '',
         'DEFAULT STYLE FOR EDITABLE TEXT:',
         '- Write all narration and actions in natural third-person past tense.',
         `- Convert first-person notes outside dialogue into third-person narration. Reuse the user-side subject name exactly as written in the draft; only if the draft contains no such name at all may you use ${JSON.stringify(personaName)}.`,
@@ -151,7 +160,7 @@ function buildPrompt(draft, level, scopeInstruction) {
         `ENHANCEMENT LEVEL — ${config.label} (ONLY WITHIN THE EDITABLE SCOPE):`,
         config.instruction,
         '- Added details must be plausible, low-risk, and directly supported by the draft or immediate context.',
-        '- Enrich thin dialogue only within its existing meaning; do not introduce a new topic or demand.',
+        '- Actively enrich thin dialogue through fuller expression of the same intent; preserving meaning does not require preserving exact wording. Do not invent new facts, motives, topics, or demands to make a line longer.',
     ].join('\n');
 
     const prompt = [
