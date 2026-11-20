@@ -42,16 +42,20 @@ export function stripModelWrappers(value) {
         text = text.replace(prefix, '');
     }
 
-    return text.trim();
+    // Restore quote entities copied from older prompts, including one extra
+    // escaping layer after re-editing. Do not decode markup or arbitrary HTML.
+    return text
+        .replace(/&(?:amp;)?(?:quot|#0*34|#x0*22);/gi, '"')
+        .replace(/&(?:amp;)?(?:apos|#0*39|#x0*27);/gi, "'")
+        .trim();
 }
 
 export function escapeXml(value) {
+    // Used inside element text, never attributes: quotes need no escaping.
     return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&apos;');
+        .replace(/>/g, '&gt;');
 }
 
 export function sanitizeName(value, fallback) {
@@ -83,3 +87,4 @@ export function replaceRange(source, replacement, start, end) {
         cursor: safeStart + value.length,
     };
 }
+

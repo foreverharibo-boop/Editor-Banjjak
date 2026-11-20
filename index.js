@@ -152,6 +152,7 @@ function buildPrompt(draft, level, scopeInstruction) {
         '- Keep dialogue in the speaker’s original voice, including casual speech, profanity, hesitation, and level of politeness.',
         '- Detect spoken dialogue and wrap only dialogue in straight ASCII double quotes (\").',
         '- Keep narration outside quotation marks.',
+        '- Return plain text punctuation, never HTML/XML entities such as &quot; or &apos;. Entity notation in the input represents the original character; preserving dialogue means preserving those characters, not the encoding.',
         '- Put exactly one blank line between dialogue and narration/action paragraphs.',
         '- Correct spacing, particles, punctuation, and awkward dictated fragments.',
         '- Do not use Markdown fences, labels, explanations, or commentary.',
@@ -651,3 +652,4 @@ export function onClean() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
 else initialize();
+

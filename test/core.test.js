@@ -2,12 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    escapeXml,
     levelConfig,
     normalizeText,
     replaceRange,
     stripModelWrappers,
     withTopicParticle,
 } from '../core.js';
+
+test('draft encoding preserves dialogue quotes while protecting block boundaries', () => {
+    assert.equal(escapeXml('"안녕." Don\'t <tag> &'), '"안녕." Don\'t &lt;tag&gt; &amp;');
+    assert.equal(escapeXml('</rough_user_draft>'), '&lt;/rough_user_draft&gt;');
+});
+
+test('quoted dialogue survives encoded model echoes without changing its words', () => {
+    for (const quote of ['&quot;', '&#34;', '&#x22;', '&amp;quot;', '&amp;#034;']) {
+        assert.equal(stripModelWrappers(`${quote}나, 처음이란 말이야.${quote}`), '"나, 처음이란 말이야."');
+    }
+    assert.equal(stripModelWrappers('Don&apos;t / Don&#39;t / Don&#x27;t'), "Don't / Don't / Don't");
+    assert.equal(stripModelWrappers('&lt;script&gt; &amp; &unknown;'), '&lt;script&gt; &amp; &unknown;');
+    assert.equal(stripModelWrappers('"원래 대사."\n\n그는 웃었다.'), '"원래 대사."\n\n그는 웃었다.');
+});
 
 test('normalizes dictated whitespace', () => {
     assert.equal(normalizeText('  안녕   뭐해\r\n\r\n  지금  '), '안녕 뭐해\n\n지금');
@@ -38,3 +53,4 @@ test('replaces only the captured input range', () => {
         cursor: 7,
     });
 });
+
